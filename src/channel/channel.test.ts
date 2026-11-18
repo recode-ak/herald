@@ -268,6 +268,51 @@ describe('HeraldChannel — инструменты', () => {
   });
 });
 
+describe('HeraldChannel — таймаут вопроса', () => {
+  const ask = { text: 'БД?', options: [{ id: 'A', text: 'SQLite' }], timeout_seconds: 1 };
+  const timeouts = (events: JSONRPCNotification[]) =>
+    events.filter((e) => (e.params as { meta?: { kind?: string } }).meta?.kind === 'timeout');
+
+  test('к сроку вопрос открыт — событие timeout с question_id', async () => {
+    const { call, events, until } = await setup();
+    await call('ask', ask);
+    await until(() => timeouts(events).length === 1);
+    expect(timeouts(events)[0]?.params).toMatchObject({
+      content: expect.stringContaining('q_1'),
+      meta: { kind: 'timeout', question_id: 'q_1' },
+    });
+  });
+
+  test('ответ, decide, answered, перевод в терминал и «Жди меня» снимают таймер', async () => {
+    const { herald, channel, call, events } = await setup();
+    channel.start();
+    for (const kind of ['answer', 'to-terminal', 'hold'] as const) {
+      await call('ask', ask);
+      herald.push({ id: `i_${kind}`, kind, text: 'x', questionId: `q_${herald.asked.length}`, createdAt: 1 });
+    }
+    await call('ask', ask);
+    await call('decide', { question_id: `q_${herald.asked.length}`, option: 'A', reason: 'r' });
+    await call('ask', ask);
+    await call('answered', { question_id: `q_${herald.asked.length}`, option: 'A' });
+    await Bun.sleep(1_300);
+    expect(timeouts(events)).toEqual([]);
+  });
+
+  test('без timeout_seconds и без событий (inbox) таймер не ставится; close снимает таймер', async () => {
+    const a = await setup();
+    await a.call('ask', { text: 'БД?', options: [{ id: 'A', text: 'SQLite' }] });
+    const b = await setup({ events: false });
+    await b.call('ask', ask);
+    const c = await setup();
+    await c.call('ask', ask);
+    await c.channel.close();
+    await Bun.sleep(1_300);
+    expect(timeouts(a.events)).toEqual([]);
+    expect(timeouts(b.events)).toEqual([]);
+    expect(timeouts(c.events)).toEqual([]);
+  });
+});
+
 describe('HeraldChannel — входящие событиями', () => {
   test('указание, ответ, поздний ответ → notifications/claude/channel с meta; затем подтверждение прочтения', async () => {
     const { herald, channel, events, until } = await setup();

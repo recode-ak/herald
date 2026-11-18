@@ -299,6 +299,7 @@ MCP-сервер по stdio для Claude Code — тонкий слой над 
 | `late-answer` | «Переигрывание вопроса <id>: …» | `item_id`, `question_id`, `option?` |
 | `to-terminal` | что уже отвечено и что спросить (текст входящего) | `item_id`, `question_id` |
 | `hold` | «Человек нажал «Жди меня» на вопросе <id>: решать самому нельзя — жди его ответа без срока.» | `item_id`, `question_id` |
+| `timeout` | «Срок ожидания ответа на вопрос <id> истёк: …» — рождается в самом канале (не на сервере), если к `timeout_seconds` ответа, `answer`/`to-terminal`/`hold`, `decide` и `answered` не было; без событий канала (режим `inbox`) его нет | `question_id` (без `item_id`) |
 
 Подтверждение действий: `notifications/claude/channel/permission_request` `{ request_id, tool_name, description, input_preview }` → вопрос «🔐 Разрешить <tool>?» с вариантами `allow`/`deny` → ответ человека → `notifications/claude/channel/permission` `{ request_id, behavior }`. «Разрешить» — `allow`, «Запретить» и свободный текст — `deny`; поздний ответ отбрасывается; событием в сессию не идёт.
 

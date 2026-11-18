@@ -97,6 +97,7 @@ const EVENTS_INSTRUCTIONS = [
   '- kind="late-answer" question_id="..." — переигрывание: ответ пришёл после твоего решения по таймауту; реши, нужно ли переделать.',
   '- kind="to-terminal" question_id="..." — человек перевёл вопрос в терминал: задай неотвеченные пункты здесь своим UI (в Claude Code — AskUserQuestion) и закрой ответы инструментом answered.',
   '- kind="hold" question_id="..." — человек нажал «Жди меня»: decide по вопросу запрещён, не жди срока — жди ответа без таймаута.',
+  '- kind="timeout" question_id="..." — срок timeout_seconds истёк, ответа нет: прими рекомендованный вариант (decide, reason «по таймауту»). Это делает сам канал — фоновый sleep запускать не нужно.',
   '',
   'ask задаёт вопрос с вариантами и сразу возвращает id — не жди, продолжай работу; ответ придёт событием. С timeout_seconds: если к сроку ответа нет, прими рекомендованный вариант инструментом decide с причиной («по таймауту»). Без timeout_seconds решать нельзя — жди ответа. Человек ответил в терминале — закрой вопрос инструментом answered.',
   '',
@@ -266,6 +267,8 @@ export class HeraldChannel {
   private loop: Promise<void> | undefined;
   /** Вопросы-подтверждения: id вопроса → request_id; решённые остаются с `undefined` (поздние ответы — не события). */
   private readonly permissions = new Map<string, string | undefined>();
+  /** Сроки открытых вопросов с `timeout_seconds`: id вопроса → таймер события `timeout` (только при событиях канала). */
+  private readonly deadlines = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly events: boolean;
   static readonly PREVIEW_MAX = 1_000;
   static readonly INBOX_WAIT_MAX_S = 600;
@@ -345,6 +348,7 @@ export class HeraldChannel {
 
   private async shutdown(): Promise<void> {
     this.running = false;
+    for (const id of [...this.deadlines.keys()]) this.stopDeadline(id);
     try {
       await this.herald.bye();
     } catch (error) {
@@ -359,6 +363,8 @@ export class HeraldChannel {
         const items = await this.herald.inbox(this.options.inboxWaitMs ?? 50_000, this.events ? [] : ['command']);
         if (!this.running) return;
         for (const item of items) {
+          if (item.questionId !== undefined && HeraldChannel.CLOSES_DEADLINE.has(item.kind))
+            this.stopDeadline(item.questionId);
           if (item.questionId !== undefined && this.permissions.has(item.questionId)) await this.permit(item);
           else if (item.kind === 'command') await this.execute(item.text);
           else await this.deliver(item);
@@ -420,6 +426,31 @@ export class HeraldChannel {
       method: 'notifications/claude/channel/permission',
       params: { request_id: requestId, behavior: item.option === 'allow' ? 'allow' : 'deny' },
     });
+  }
+
+  /** События, после которых срок вопроса не нужен: ответ, перевод в терминал, «Жди меня» (decide запрещён). */
+  private static readonly CLOSES_DEADLINE: ReadonlySet<string> = new Set(['answer', 'to-terminal', 'hold']);
+
+  /** Срок вопроса: если к нему ответа нет — событие `timeout`, чтобы агенту не нужен был фоновый sleep. */
+  private startDeadline(questionId: string, timeoutMs: number): void {
+    const timer = setTimeout(() => {
+      this.deadlines.delete(questionId);
+      this.server
+        .notification({
+          method: 'notifications/claude/channel',
+          params: {
+            content: `Срок ожидания ответа на вопрос ${questionId} истёк: прими рекомендованный вариант инструментом decide (reason «по таймауту»); «Жди меня» — жди ответа.`,
+            meta: { kind: 'timeout', question_id: questionId },
+          },
+        })
+        .catch((e) => this.log(`herald channel: timeout ${questionId}: ${HeraldChannel.message(e)}`));
+    }, timeoutMs);
+    this.deadlines.set(questionId, timer);
+  }
+
+  private stopDeadline(questionId: string): void {
+    clearTimeout(this.deadlines.get(questionId));
+    this.deadlines.delete(questionId);
   }
 
   private async deliver(item: InboxItemWire): Promise<void> {
@@ -490,6 +521,7 @@ export class HeraldChannel {
             request = { ...HeraldChannel.askItem(args), ...timeoutMs };
           }
           const question = await this.herald.ask(request);
+          if (this.events && timeout) this.startDeadline(question.id, timeout * 1_000);
           const what = question.items.length > 1 ? `пачка из ${question.items.length} вопросов` : 'вопрос';
           return HeraldChannel.ok(
             this.events
@@ -498,6 +530,7 @@ export class HeraldChannel {
           );
         }
         case 'answered': {
+          this.stopDeadline(HeraldChannel.string(args, 'question_id'));
           const question = await this.herald.answered(
             HeraldChannel.string(args, 'question_id'),
             HeraldChannel.answers(args),
@@ -506,6 +539,7 @@ export class HeraldChannel {
         }
         case 'decide': {
           const answers = HeraldChannel.answers(args);
+          this.stopDeadline(HeraldChannel.string(args, 'question_id'));
           const question = await this.herald.decide(
             HeraldChannel.string(args, 'question_id'),
             answers,
