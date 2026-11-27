@@ -30,6 +30,39 @@ describe('TmuxTerminal', () => {
     ]);
   });
 
+  test('длинная слэш-команда — порциями с паузой между ними, затем Enter', async () => {
+    const calls: string[][] = [];
+    const pauses: number[] = [];
+    const terminal = new TmuxTerminal(
+      '%20',
+      async (args) => void calls.push(args),
+      async (ms) => void pauses.push(ms),
+    );
+    const text = `/compact ${'я'.repeat(80)}`;
+    await terminal.send(text);
+    const typed = calls.filter((c) => c[3] === '-l').map((c) => c[4]);
+    expect(typed.length).toBe(3);
+    expect(typed.every((c) => (c ?? '').length <= TmuxTerminal.CHUNK)).toBe(true);
+    expect(typed.join('')).toBe(text);
+    expect(pauses).toEqual([TmuxTerminal.CHUNK_PAUSE_MS, TmuxTerminal.CHUNK_PAUSE_MS]);
+    expect(calls.at(-1)).toEqual(['send-keys', '-t', '%20', 'Enter']);
+  });
+
+  test('длинная команда принята как вставка — ошибка сразу, поле очищено, Enter не нажат', async () => {
+    const calls: string[][] = [];
+    const terminal = new TmuxTerminal(
+      '%20',
+      async (args) => {
+        calls.push(args);
+        return args[0] === 'capture-pane' ? '> [Pasted text #1 +1 lines]' : undefined;
+      },
+      async () => {},
+    );
+    await expect(terminal.send(`/compact ${'x'.repeat(100)}`)).rejects.toThrow(/вставленный текст/);
+    expect(calls.some((c) => c.at(-1) === 'Enter')).toBe(false);
+    expect(calls.at(-1)).toEqual(['send-keys', '-t', '%20', 'C-u']);
+  });
+
   test('панель — из конструктора', () => {
     expect(new TmuxTerminal('%7').pane).toBe('%7');
   });
