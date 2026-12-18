@@ -56,3 +56,31 @@ describe('ClientConfig.load', () => {
     expect(() => ClientConfig.load({ HERALD_CONFIG: file({ serverUrl: 5, token: 't' }) })).toThrow('serverUrl');
   });
 });
+
+describe('ClientConfig.watch', () => {
+  test('раздела или файла нет — пороги по умолчанию', () => {
+    expect(ClientConfig.watch({ HERALD_CONFIG: file({ serverUrl: 'https://a', token: 't' }) })).toEqual({
+      waitMs: 600_000,
+      dailyUsd: 450,
+    });
+    expect(ClientConfig.watch({ HERALD_CONFIG: join(tmpdir(), 'herald-нет-такого.json') })).toEqual({
+      waitMs: 600_000,
+      dailyUsd: 450,
+    });
+  });
+
+  test('раздел watch: минуты ожидания и ориентир дня; заданное частично дополняется умолчанием', () => {
+    const both = file({ watch: { waitMinutes: 2.5, dailyUsd: 300 } });
+    expect(ClientConfig.watch({ HERALD_CONFIG: both })).toEqual({ waitMs: 150_000, dailyUsd: 300 });
+    const one = file({ watch: { dailyUsd: 600 } });
+    expect(ClientConfig.watch({ HERALD_CONFIG: one })).toEqual({ waitMs: 600_000, dailyUsd: 600 });
+  });
+
+  test('не объект, не число, ноль или меньше — ClientConfigError с путём', () => {
+    for (const watch of [[], 'да', { waitMinutes: '10' }, { waitMinutes: 0 }, { dailyUsd: -1 }, { dailyUsd: null }]) {
+      const path = file({ watch });
+      expect(() => ClientConfig.watch({ HERALD_CONFIG: path })).toThrow(ClientConfigError);
+      expect(() => ClientConfig.watch({ HERALD_CONFIG: path })).toThrow(path);
+    }
+  });
+});
