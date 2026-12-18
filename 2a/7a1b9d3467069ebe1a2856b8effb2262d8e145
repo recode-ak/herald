@@ -1,0 +1,5 @@
+Задача: Настройки — раздел watch в ClientConfig (трек watch_20261218, Ф2).
+ClientConfig.watch(env) читает раздел watch того же config.json: { waitMinutes, dailyUsd } → WatchLimits; не задано — Watchdog.DEFAULTS (10 мин, $450); не число или ≤ 0 — ClientConfigError.
+Статический метод, а не поле: форма ClientConfig и её тесты не меняются.
+Файлы: src/client/config.ts, src/client/config.test.ts, план трека.
+Причина: запрос agora R-73 — пороги в ~/.config/herald/config.json.
