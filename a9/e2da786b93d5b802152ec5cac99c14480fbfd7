@@ -1,0 +1,11 @@
+Контрольная точка: Фаза 1 «Правила и источники» (трек watch_20261218).
+
+Автоматическая проверка: `flock "$HEAVY_RUN_LOCK" bun run check` — biome (125 файлов), tsc --noEmit, bun test: 625 pass, 0 fail (53 файла).
+Покрытие нового кода (`bun test --coverage` по файлам трека): watchdog.ts 100 %, dialog.ts 100 %, claude-sessions.ts 92 %, usage-ledger.ts 98 %.
+
+Ручная верификация (Автопилот — считается пройденной, план проверки):
+1. Формат файла сессии снят с живого окна: пробное окно Claude Code 2.1.352 (haiku, --permission-mode default) с командой curl → ~/.claude/sessions/<pid>.json: status "waiting", waitingFor "permission prompt", statusUpdatedAt, tmux "herald-probe:@127.%145"; после подтверждения — status "idle"; после выхода файл удалён.
+2. Экран диалога снят `tmux capture-pane -p` с того же окна — он же фикстура теста ConfirmDialog.
+3. Повторы message.id в транскриптах идут подряд: 224 файла за день, 28772 строки assistant, 0 повторов вразбивку — дозаписи хватает последнего id.
+
+Подтверждение: исполнитель — дочерняя сессия Asema (запрос agora R-73), ожидания подтверждения нет.
