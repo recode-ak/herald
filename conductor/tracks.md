@@ -36,3 +36,8 @@
 
 - [x] **Track: Сообщение без адресата: выбор сессии «Кому?» с отменой**
 *Link: [./tracks/direct-message_20261118/](./tracks/direct-message_20261118/)*
+
+---
+
+- [~] **Track: Сторож окон агентов: herald watch — окно ждёт человека, сессия на Fable, расход дня (R-73)**
+*Link: [./tracks/watch_20261218/](./tracks/watch_20261218/)*
