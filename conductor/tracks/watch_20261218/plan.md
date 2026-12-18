@@ -2,7 +2,7 @@
 
 Spec — [spec.md](./spec.md). Процесс — [workflow.md](../../workflow.md). Работа идёт по Автопилоту: исполнитель — дочерняя сессия Asema, вопросы и отчёт — ей.
 
-## Фаза 1: Правила и источники
+## Фаза 1: Правила и источники [checkpoint: a9e2da7]
 
 Критерии фазы: `bun run check` зелёный; требования 1–7 покрыты тестами.
 
@@ -10,7 +10,7 @@ Spec — [spec.md](./spec.md). Процесс — [workflow.md](../../workflow.m
 - [x] Task: Источник — живые сессии Claude Code `ClaudeSessions` (`src/watch/claude-sessions.ts`) (cba8272)
 - [x] Task: Источник — расход дня и модель сессии `UsageLedger` (`src/watch/usage-ledger.ts`) (37dc17c)
 - [x] Task: Источник — текст диалога с экрана `ConfirmDialog` (`src/watch/dialog.ts`) (9fb691a)
-- [ ] Task: Conductor - User Manual Verification 'Фаза 1: Правила и источники' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Фаза 1: Правила и источники' (a9e2da7) (Protocol in workflow.md)
 
 ## Фаза 2: Команда и документы
 
