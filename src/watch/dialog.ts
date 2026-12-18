@@ -1,6 +1,6 @@
 /**
  * Что спрашивает диалог Claude Code на экране панели (`capture-pane -p`): текст от рамки диалога до вопроса
- * «Do you want…» — вид действия, описание и сама команда. Раскладка — Claude Code 2.1.352: диалог занимает низ
+ * «Do you want…» или до вариантов выбора — вид действия, описание и сама команда; у вопроса агента — его текст. Раскладка — Claude Code 2.1.352: диалог занимает низ
  * экрана и начинается сплошной линией. Экран иной — текст выйдет длиннее или его не будет: сторожу он нужен
  * только для подсказки человеку, само ожидание он узнаёт из файла сессии.
  */
@@ -14,7 +14,8 @@ export class ConfirmDialog {
   private static readonly FIRST_OPTION = /^(❯\s*)?1\.\s/;
 
   static textOf(screen: string): string | undefined {
-    const lines = screen.split('\n').map((line) => line.trim());
+    // Текст вопроса агента идёт с чертой слева («│ …») — она убирается.
+    const lines = screen.split('\n').map((line) => line.trim().replace(/^│\s?/, ''));
     const top = lines.findLastIndex((line) => ConfirmDialog.RULE.test(line));
     if (top < 0) return undefined;
     const body = lines.slice(top + 1);

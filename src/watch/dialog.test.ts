@@ -62,6 +62,22 @@ describe('ConfirmDialog', () => {
     expect(ConfirmDialog.textOf([RULE, ' строка 1', ' строка 2'].join('\n'))).toBe('строка 1\nстрока 2');
   });
 
+  test('вопрос агента (AskUserQuestion): заголовок и текст без черты слева — до вариантов', () => {
+    const screen = [
+      '  Одна правка меняет утверждённую строку, поэтому спрашиваю тебя:',
+      RULE,
+      '  Ask · Строка ввода',
+      '  │ Отзывы (п4): ты утвердил строку ввода.',
+      '  │ Дописать?',
+      '',
+      '  ❯ 1. Дописать (Recommended)',
+      '       Студенту: «…»',
+      '    2. Как утверждено',
+      '  ↑/↓ to navigate · enter to select · esc to cancel',
+    ].join('\n');
+    expect(ConfirmDialog.textOf(screen)).toBe('Ask · Строка ввода\nОтзывы (п4): ты утвердил строку ввода.\nДописать?');
+  });
+
   test('рамки нет или под ней пусто — нет текста', () => {
     expect(ConfirmDialog.textOf('просто вывод\nбез рамки')).toBeUndefined();
     expect(ConfirmDialog.textOf(`${RULE}\n\n ${DASHES}\n`)).toBeUndefined();

@@ -44,6 +44,14 @@ describe('Watchdog: окно ждёт человека', () => {
     expect(notice?.text).toBe('⏸ Окно ждёт человека 1 ч 5 мин (user question): **polis** (pid 7)');
   });
 
+  test('вопрос агента в терминале (input needed) — «ждёт ответа на вопрос»', () => {
+    const waiting = { since: t0 - 20 * MIN, reason: 'input needed', dialog: 'Ask · Строка ввода\nДописать?' };
+    const [notice] = dog.review(seen([{ ...core, waiting }]), []).notices;
+    expect(notice?.text).toBe(
+      '⏸ Окно ждёт ответа на вопрос 20 мин: **dmg-core** «Трек 45» (tmux `agents:2`)\n\n```\nAsk · Строка ввода\nДописать?\n```',
+    );
+  });
+
   test('диалог: тройные кавычки не рвут блок, длинный обрезается', () => {
     const dialog = `echo \`\`\`\n${'x'.repeat(2_000)}`;
     const [notice] = dog.review(

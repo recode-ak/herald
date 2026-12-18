@@ -59,7 +59,11 @@ export class Watchdog {
   static readonly DEFAULTS: WatchLimits = { waitMs: 600_000, dailyUsd: 450 };
   /** Сколько символов диалога идёт в уведомление. */
   static readonly DIALOG_MAX = 600;
-  private static readonly PERMISSION = 'permission prompt';
+  /** Причина ожидания (`waitingFor` Claude Code) → чего ждёт окно; иная — «человека (причина)». */
+  private static readonly REASONS: Readonly<Record<string, string>> = {
+    'permission prompt': 'подтверждения',
+    'input needed': 'ответа на вопрос',
+  };
   private static readonly FABLE = /^claude-fable/;
   private static readonly FABLE_RULE =
     'Правило: Fable — только по твоему решению и только субагентом. Это напоминание, не запрет.';
@@ -68,6 +72,11 @@ export class Watchdog {
     for (const [name, value] of Object.entries(limits)) {
       if (!Number.isFinite(value) || value <= 0) throw new DomainError(`порог ${name} — ожидается число больше 0`);
     }
+  }
+
+  /** Основная сессия окна работает на Fable. */
+  static onFable(window: WindowSeen): boolean {
+    return window.model !== undefined && Watchdog.FABLE.test(window.model);
   }
 
   review(seen: Observation, told: readonly string[]): Review {
@@ -85,7 +94,7 @@ export class Watchdog {
 
     const fable: { key: string; window: WindowSeen }[] = [];
     for (const window of seen.windows) {
-      if (window.model === undefined || !Watchdog.FABLE.test(window.model)) continue;
+      if (!Watchdog.onFable(window)) continue;
       const key = `fable:${window.pid}:${seen.day}`;
       holding.add(key);
       if (!known.has(key)) fable.push({ key, window });
@@ -105,10 +114,10 @@ export class Watchdog {
 
   private static waitingText(window: WindowSeen, waiting: WaitingSeen, now: number): string {
     const lasted = Watchdog.duration(now - waiting.since);
-    const head =
-      waiting.reason === Watchdog.PERMISSION
-        ? `⏸ Окно ждёт подтверждения ${lasted}: ${Watchdog.label(window)}`
-        : `⏸ Окно ждёт человека ${lasted} (${waiting.reason}): ${Watchdog.label(window)}`;
+    const what = Watchdog.REASONS[waiting.reason];
+    const head = what
+      ? `⏸ Окно ждёт ${what} ${lasted}: ${Watchdog.label(window)}`
+      : `⏸ Окно ждёт человека ${lasted} (${waiting.reason}): ${Watchdog.label(window)}`;
     const dialog = waiting.dialog?.trim();
     return dialog ? `${head}\n\n\`\`\`\n${Watchdog.block(dialog)}\n\`\`\`` : head;
   }

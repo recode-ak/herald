@@ -13,9 +13,12 @@ import type { QuestionWire } from '../http/wire.ts';
 import { AgentLauncher } from '../terminal/launcher.ts';
 import type { Terminal } from '../terminal/terminal.ts';
 import { type TmuxRun, TmuxTerminal } from '../terminal/tmux.ts';
+import { ClaudeSessions } from '../watch/claude-sessions.ts';
+import { UsageLedger } from '../watch/usage-ledger.ts';
 import { Args, type ArgsSpec, UsageError } from './args.ts';
 import { HostDaemon } from './host.ts';
 import { TerminalCommands } from './terminal.ts';
+import { WatchPass } from './watch.ts';
 
 export interface CliDeps {
   env: Record<string, string | undefined>;
@@ -29,7 +32,7 @@ export interface CliDeps {
   detach?: (argv: string[], log: string) => Promise<void>;
   /** Терминал панели tmux (`herald self`); по умолчанию — `TmuxTerminal`. */
   terminal?: (pane: string) => Terminal;
-  /** Запуск tmux (`herald spawn`); по умолчанию — `TmuxTerminal.run`. */
+  /** Запуск tmux (`herald spawn`, `herald watch`); по умолчанию — `TmuxTerminal.run`. */
   tmux?: TmuxRun;
   /** Полный путь к `claude` (`herald spawn`); по умолчанию — из `PATH`. */
   claude?: () => string | undefined;
@@ -100,6 +103,12 @@ const USAGE = `herald — вопросы и уведомления челове�
                                                 демон машины: окна агентов по /new из Telegram
                                                 (каталог — от домашнего, сессия agents, срок окна —
                                                 60 с); журнал — stderr, SIGTERM/SIGINT — выход 0
+  herald watch [--dry-run]                      сторож окон агентов, один проход без модели: окно
+                                                Claude Code ждёт человека дольше порога, сессия на
+                                                Fable, расход дня выше ориентира → notify от сессии
+                                                «сторож», об одном — один раз; пороги — watch
+                                                { waitMinutes, dailyUsd } в настройках; запуск —
+                                                таймером; --dry-run — показать, не отправляя
   herald hook                                   хук Claude Code (Stop, SessionStart): JSON хука
                                                 из stdin → метка окна tmux; всегда код 0
 
@@ -113,6 +122,9 @@ const COMMON = { values: ['session'], switches: ['help'] } as const;
 
 /** CLI herald: разбор аргументов → клиент → JSON и код выхода. */
 export class Cli {
+  /** Сессия, от имени которой уведомляет сторож (`herald watch`). */
+  static readonly WATCH_SESSION = 'сторож';
+
   constructor(private readonly deps: CliDeps) {}
 
   async run(argv: readonly string[]): Promise<number> {
@@ -149,6 +161,8 @@ export class Cli {
         }
         case 'host':
           return await this.host(rest);
+        case 'watch':
+          return await this.watch(rest);
         case 'self': {
           const args = this.parse(rest, { values: ['message', 'timeout', 'delay'], switches: ['foreground'] });
           return await this.terminal(args).self(args);
@@ -283,6 +297,37 @@ export class Cli {
       tmuxSession: args.value('tmux') ?? TerminalCommands.SPAWN_SESSION,
       timeoutMs,
     }).run(this.deps.stop?.() ?? new AbortController().signal);
+  }
+
+  /**
+   * Проход сторожа (`WatchPass`). Уведомляет сессия «сторож» (`--session` — другая): её сообщения не смешиваются
+   * с сессиями проектов. Клиент создаётся при первом уведомлении: `--dry-run` работает и без настроек сервера.
+   */
+  private async watch(argv: readonly string[]): Promise<number> {
+    const args = this.parse(argv, { switches: ['dry-run'] });
+    if (args.positional.length > 0) throw new UsageError('watch: лишние аргументы');
+    const { env, clock, err } = this.deps;
+    const name = args.value('session') ?? env.HERALD_SESSION ?? Cli.WATCH_SESSION;
+    let client: HeraldClient | undefined;
+    const report = await new WatchPass({
+      sessions: new ClaudeSessions(ClaudeSessions.dirOf(env)),
+      usageRoot: UsageLedger.rootOf(env),
+      statePath: WatchPass.statePathOf(env),
+      tmux: this.deps.tmux ?? TmuxTerminal.run,
+      notify: async (text) => {
+        if (!client) {
+          const config = ClientConfig.load(env);
+          const session = { host: config.host, root: env.HOME ?? this.deps.cwd, name };
+          client = new HeraldClient({ serverUrl: config.serverUrl, token: config.token, session, clock });
+        }
+        await client.notify(text);
+      },
+      clock,
+      limits: ClientConfig.watch(env),
+    }).run({ dryRun: args.has('dry-run') });
+    this.print(report);
+    for (const reason of report.errors ?? []) err(`herald watch: не доставлено — ${reason}\n`);
+    return report.ok ? 0 : 1;
   }
 
   /** Команды окна tmux; `args` — для сессии уведомлений (`--session`). */
