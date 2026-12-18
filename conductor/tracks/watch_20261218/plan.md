@@ -6,7 +6,7 @@ Spec — [spec.md](./spec.md). Процесс — [workflow.md](../../workflow.m
 
 Критерии фазы: `bun run check` зелёный; требования 1–7 покрыты тестами.
 
-- [ ] Task: Домен — `Watchdog`: условия, ключи, тексты уведомлений (`src/domain/watchdog.ts`)
+- [~] Task: Домен — `Watchdog`: условия, ключи, тексты уведомлений (`src/domain/watchdog.ts`)
 - [ ] Task: Источник — живые сессии Claude Code `ClaudeSessions` (`src/watch/claude-sessions.ts`)
 - [ ] Task: Источник — расход дня и модель сессии `UsageLedger` (`src/watch/usage-ledger.ts`)
 - [ ] Task: Источник — текст диалога с экрана `ConfirmDialog` (`src/watch/dialog.ts`)
