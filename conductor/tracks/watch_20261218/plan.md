@@ -9,7 +9,7 @@ Spec — [spec.md](./spec.md). Процесс — [workflow.md](../../workflow.m
 - [x] Task: Домен — `Watchdog`: условия, ключи, тексты уведомлений (`src/domain/watchdog.ts`) (677c3cf)
 - [x] Task: Источник — живые сессии Claude Code `ClaudeSessions` (`src/watch/claude-sessions.ts`) (cba8272)
 - [x] Task: Источник — расход дня и модель сессии `UsageLedger` (`src/watch/usage-ledger.ts`) (37dc17c)
-- [~] Task: Источник — текст диалога с экрана `ConfirmDialog` (`src/watch/dialog.ts`)
+- [x] Task: Источник — текст диалога с экрана `ConfirmDialog` (`src/watch/dialog.ts`) (9fb691a)
 - [ ] Task: Conductor - User Manual Verification 'Фаза 1: Правила и источники' (Protocol in workflow.md)
 
 ## Фаза 2: Команда и документы
