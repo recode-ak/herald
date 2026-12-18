@@ -1,0 +1,5 @@
+Задача: Источник — живые сессии Claude Code (трек watch_20261218, Ф1).
+ClaudeSessions читает ~/.claude/sessions/<pid>.json (Claude Code 2.1.352): статус (waiting, waitingFor), момент статуса, sessionId, cwd, название, место в tmux.
+Файл умершего процесса (нет pid или иное время старта в /proc), не JSON, без pid — пропускается.
+Файлы: src/watch/claude-sessions.ts, src/watch/claude-sessions.test.ts, план трека.
+Причина: запрос agora R-73 — окно ждёт подтверждения.
