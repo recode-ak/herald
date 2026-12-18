@@ -17,7 +17,7 @@ Spec — [spec.md](./spec.md). Процесс — [workflow.md](../../workflow.m
 Критерии фазы: `bun run check` зелёный; требования 8–9; `herald watch --dry-run` на машине показывает окна, расход и уведомления.
 
 - [x] Task: Настройки — раздел `watch` в `ClientConfig` (2a7a1b9)
-- [~] Task: CLI — `herald watch [--dry-run]` (`src/cli/watch.ts`), состояние прохода
+- [x] Task: CLI — `herald watch [--dry-run]` (`src/cli/watch.ts`), состояние прохода (07d2414)
 - [ ] Task: Документы — `docs/model.md` «Сторож», `docs/install.md` (таймер), `README.md`
 - [ ] Task: Conductor - User Manual Verification 'Фаза 2: Команда и документы' (Protocol in workflow.md)
 
