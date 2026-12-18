@@ -158,6 +158,44 @@ journalctl --user -u herald-host -f        # журнал: «herald host: маш
 - Неверный токен — код 1, `Restart=on-failure` перезапускает раз в 10 с; причина — в журнале.
 - **Linger не включается:** служба живёт, пока ты вошёл в систему (есть хоть одна сессия); после выхода `systemd --user` останавливается вместе с демоном. Работа без входа — `loginctl enable-linger` — вне рамок.
 
+## Сторож окон: таймер
+
+`herald watch` (`docs/model.md` «Сторож») — один проход: окно Claude Code ждёт человека дольше 10 минут, основная сессия на Fable, расход дня выше ориентира → уведомление в Telegram. Ставится таймером `systemd --user` раз в 5 минут; unit пишется из оболочки ради `PATH` (`herald` — скрипт Bun, проходу нужен `tmux`):
+
+```sh
+mkdir -p ~/.config/systemd/user
+cat > ~/.config/systemd/user/herald-watch.service <<EOF
+[Unit]
+Description=herald watch — сторож окон агентов (один проход)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/herald watch
+WorkingDirectory=%h
+Environment="PATH=$PATH"
+Nice=10
+EOF
+cat > ~/.config/systemd/user/herald-watch.timer <<EOF
+[Unit]
+Description=herald watch — раз в 5 минут
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now herald-watch.timer
+journalctl --user -u herald-watch -n 20    # вывод проходов: { ok, windows, waiting, fable, spentUsd, notices }
+```
+
+- **Выключить** — `systemctl --user disable --now herald-watch.timer`; включить снова — `enable --now`. Проверить без отправки — `herald watch --dry-run`.
+- **Пороги** — в `~/.config/herald/config.json`: `"watch": { "waitMinutes": 10, "dailyUsd": 450 }`. Ожидание замечается за `waitMinutes` плюс до 5 минут таймера.
+- Об одном и том же сторож сообщает один раз. Забыть сообщённое — удалить `~/.local/state/herald/watch.json`: следующий проход пересчитает расход дня и повторит действующие уведомления.
+- Как и демон машины, таймер живёт, пока ты вошёл в систему (linger не включается).
+
 ## Расширение для pi
 
 Пакет `integrations/pi`: на время сессии pi сообщения из Telegram (указания, поздние ответы) приходят в сессию сами, `/clear` и `/compact` из Telegram выполняются, сессия видна в `/sessions`, пока pi открыт. Настройки — те же, что у CLI; CLI в bash этой сессии pi пишет в тот же ящик (`PI_SESSION_ID`). Подробности — `docs/model.md` «Расширение pi».

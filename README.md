@@ -5,5 +5,6 @@
 - **Сервер** — опрашивает Telegram, хранит сессии, вопросы и входящие (SQLite), HTTP API.
 - **CLI `herald`** — для любого агента с shell (pi и др.): `notify`, `ask`, `decide`, `answered`, `status`, `inbox`.
 - **Channel для Claude Code** — сообщения из Telegram приходят прямо в сессию.
+- **Окна агентов** — `herald spawn` и демон `herald host` открывают Claude Code в tmux; сторож `herald watch` сообщает, когда окно ждёт человека, сессия работает на Fable или расход дня выше ориентира.
 
 Установка клиента и канала — `docs/install.md`. Лицензия — MIT-0.

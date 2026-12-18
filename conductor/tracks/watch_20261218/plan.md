@@ -18,7 +18,7 @@ Spec — [spec.md](./spec.md). Процесс — [workflow.md](../../workflow.m
 
 - [x] Task: Настройки — раздел `watch` в `ClientConfig` (2a7a1b9)
 - [x] Task: CLI — `herald watch [--dry-run]` (`src/cli/watch.ts`), состояние прохода (07d2414)
-- [ ] Task: Документы — `docs/model.md` «Сторож», `docs/install.md` (таймер), `README.md`
+- [~] Task: Документы — `docs/model.md` «Сторож», `docs/install.md` (таймер), `README.md`
 - [ ] Task: Conductor - User Manual Verification 'Фаза 2: Команда и документы' (Protocol in workflow.md)
 
 ## Фаза 3: Машина и ответ на запрос
