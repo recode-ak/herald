@@ -21,14 +21,14 @@ Spec — [spec.md](./spec.md). Процесс — [workflow.md](../../workflow.m
 - [x] Task: Документы — `docs/model.md` «Сторож», `docs/install.md` (таймер), `README.md` (f55d899)
 - [x] Task: Conductor - User Manual Verification 'Фаза 2: Команда и документы' (8c0753e) (Protocol in workflow.md)
 
-## Фаза 3: Машина и ответ на запрос
+## Фаза 3: Машина и ответ на запрос [checkpoint: 1cb8526]
 
 Критерии фазы: таймер на машине работает, живая проверка пройдена, R-73 отвечен.
 
 - [x] Task: Таймер `herald-watch` на машине по `docs/install.md` (вне репо)
 - [x] Task: Живая проверка — пробное окно с диалогом подтверждения, уведомление и отсутствие повтора (живьём)
 - [x] Task: Ответ в R-73 (agora), push herald, отчёт Asema, notify Нурболату (вне репо)
-- [ ] Task: Conductor - User Manual Verification 'Фаза 3: Машина и ответ на запрос' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Фаза 3: Машина и ответ на запрос' (1cb8526) (Protocol in workflow.md)
 
 ## Заметки к реализации (тактика, решено по ходу)
 
