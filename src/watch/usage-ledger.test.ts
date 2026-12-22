@@ -57,6 +57,8 @@ describe('ApiPrices', () => {
     const usage = { input_tokens: M, output_tokens: M, cache_read_input_tokens: M };
     expect(ApiPrices.usd('claude-fable-5-2', usage)).toBeCloseTo(48.2, 10);
     expect(ApiPrices.usd('claude-sonnet-5-5', usage)).toBeCloseTo(12.1, 10);
+    expect(ApiPrices.usd('claude-opus-5-6', usage)).toBeCloseTo(24.2, 10);
+    expect(ApiPrices.usd('claude-sonnet-5-6', usage)).toBeCloseTo(12.1, 10);
     expect(ApiPrices.usd('claude-haiku-5-5', usage)).toBeCloseTo(0.61, 10);
     expect(ApiPrices.usd('claude-haiku-5-5-20261001', usage)).toBeCloseTo(0.61, 10);
     expect(ApiPrices.usd('неизвестная', usage)).toBeCloseTo(24.2, 10);

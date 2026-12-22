@@ -512,12 +512,16 @@ describe('HeraldChannel — без событий (Claude Code запущен б
   test('по умолчанию события есть: инструкции говорят, что канал подключён; инструмента inbox нет', async () => {
     const { client } = await setup();
     expect(client.getInstructions()).toContain('Канал подключён');
+    expect(client.getInstructions()).toContain('когда он не у терминала');
+    expect(client.getInstructions()).not.toContain('Человек читает Telegram');
     expect((await client.listTools()).tools.map((t) => t.name)).not.toContain('inbox');
   });
 
   test('инструкции — «канал не подключён», есть инструмент inbox; подтверждения действий нет', async () => {
     const { client } = await setup({ events: false, permissionRelay: true });
     expect(client.getInstructions()).toContain('Канал не подключён');
+    expect(client.getInstructions()).toContain('когда он не у терминала');
+    expect(client.getInstructions()).not.toContain('Человек читает Telegram');
     expect(client.getInstructions()).toContain('inbox');
     expect((await client.listTools()).tools.map((t) => t.name)).toContain('inbox');
     expect(client.getServerCapabilities()?.experimental?.['claude/channel/permission']).toBeUndefined();

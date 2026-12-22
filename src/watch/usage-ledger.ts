@@ -11,8 +11,10 @@ type Env = Record<string, string | undefined>;
 export class ApiPrices {
   /** Начало id модели → вход, выход, чтение кеша. */
   private static readonly TABLE: readonly (readonly [string, number, number, number])[] = [
+    ['claude-opus-5-6', 4, 20, 0.2],
     ['claude-opus-5-5', 4, 20, 0.2],
     ['claude-fable-5-2', 8, 40, 0.2],
+    ['claude-sonnet-5-6', 2, 10, 0.1],
     ['claude-sonnet-5-5', 2, 10, 0.1],
     ['claude-haiku-5-5', 0.1, 0.5, 0.01],
   ];
